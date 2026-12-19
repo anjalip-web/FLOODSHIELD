@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | FloodShield</title>
+</head>
+<body>
+
+    <h1>FloodShield Registration</h1>
+    <p>Create your account to access FloodShield services.</p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">Register</button>
+    </form>
+
+    <p>Already have an account?</p>
+
+    <a href="/admin/">Admin Login</a>
+
+</body>
+</html>
