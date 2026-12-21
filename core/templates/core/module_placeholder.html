@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ module_name }} | FloodShield</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background-color: #f1f5f9;
+        }
+
+        header {
+            background-color: #123b5d;
+            color: white;
+            padding: 20px 30px;
+        }
+
+        header h1 {
+            margin: 0;
+        }
+
+        .logout {
+            color: white;
+            text-decoration: none;
+            float: right;
+            font-weight: bold;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .box {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            color: #123b5d;
+            margin-top: 0;
+        }
+
+        .back-btn {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 10px 18px;
+            background: #123b5d;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+
+        .back-btn:hover {
+            background: #0f2f4a;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <a class="logout" href="{% url 'logout' %}">Logout</a>
+    <h1>FloodShield</h1>
+    <p>Flood Monitoring and Emergency Management System</p>
+</header>
+
+<div class="container">
+    <div class="box">
+        <h2>{{ module_name }}</h2>
+        <p>This module is wired up and ready for implementation.</p>
+        <a class="back-btn" href="{% url 'dashboard' %}">Back to Dashboard</a>
+    </div>
+</div>
+
+</body>
+</html>

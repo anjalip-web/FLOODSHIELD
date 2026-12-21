@@ -1,51 +1,65 @@
 from django.shortcuts import render, redirect
-from django.contrib.auth import login, logout
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.contrib import messages
+from .models import UserProfile
 
-from .forms import UserRegisterForm
 
-
-# FloodShield Homepage
 def home(request):
     return render(request, 'core/home.html')
 
 
-# User Registration
 def register(request):
     if request.method == 'POST':
-        form = UserRegisterForm(request.POST)
+        username = request.POST.get('username')
+        email = request.POST.get('email')
+        password = request.POST.get('password')
+        confirm_password = request.POST.get('confirm_password')
+        role = request.POST.get('role', 'CITIZEN')
 
-        if form.is_valid():
-            user = form.save()
-            login(request, user)
-            return redirect('home')
+        if password != confirm_password:
+            messages.error(request, 'Passwords do not match.')
+            return redirect('register')
 
-    else:
-        form = UserRegisterForm()
+        if User.objects.filter(username=username).exists():
+            messages.error(request, 'Username already exists.')
+            return redirect('register')
 
-    return render(request, 'core/register.html', {'form': form})
+        user = User.objects.create_user(username=username, email=email, password=password)
+        UserProfile.objects.create(user=user, role=role)
+        login(request, user)
+        return redirect('dashboard')
+
+    return render(request, 'core/register.html')
 
 
-# User Login
 def user_login(request):
     if request.method == 'POST':
-        form = AuthenticationForm(
-            request,
-            data=request.POST
-        )
+        username = request.POST.get('username')
+        password = request.POST.get('password')
+        user = authenticate(request, username=username, password=password)
 
-        if form.is_valid():
-            user = form.get_user()
+        if user is not None:
             login(request, user)
-            return redirect('home')
+            return redirect('dashboard')
+        else:
+            messages.error(request, 'Invalid username or password.')
+            return redirect('login')
 
-    else:
-        form = AuthenticationForm()
-
-    return render(request, 'core/login.html', {'form': form})
+    return render(request, 'core/login.html')
 
 
-# User Logout
 def user_logout(request):
     logout(request)
     return redirect('home')
+
+
+@login_required
+def dashboard(request):
+    return render(request, 'core/dashboard.html')
+
+
+@login_required
+def module_placeholder(request, module_name):
+    return render(request, 'core/module_placeholder.html', {'module_name': module_name})
