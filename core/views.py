@@ -1,3 +1,4 @@
+import json
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
@@ -58,6 +59,40 @@ def user_logout(request):
 @login_required
 def dashboard(request):
     return render(request, 'core/dashboard.html')
+
+
+@login_required
+def flood_risk(request):
+    # Sample study-area points (Kottayam district, Kerala)
+    sample_zones = [
+        {
+            "name": "Kottayam Town",
+            "lat": 9.5916,
+            "lng": 76.5222,
+            "risk": "MEDIUM",
+            "rainfall": 145.0,
+            "elevation": 12.0,
+        },
+        {
+            "name": "Vaikom Lowland",
+            "lat": 9.7470,
+            "lng": 76.3951,
+            "risk": "HIGH",
+            "rainfall": 220.0,
+            "elevation": 3.5,
+        },
+        {
+            "name": "Pala Upstream",
+            "lat": 9.7138,
+            "lng": 76.6820,
+            "risk": "LOW",
+            "rainfall": 90.0,
+            "elevation": 42.0,
+        },
+    ]
+    return render(request, 'core/flood_risk.html', {
+        'zones_json': json.dumps(sample_zones)
+    })
 
 
 @login_required

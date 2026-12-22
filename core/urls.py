@@ -12,8 +12,10 @@ urlpatterns = [
     # User Dashboard
     path('dashboard/', views.dashboard, name='dashboard'),
 
-    # Module Navigation Routes (8 Synopsis Modules)
-    path('flood-risk/', views.module_placeholder, {'module_name': 'Flood Risk Assessment'}, name='flood_risk'),
+    # Live GIS Module
+    path('flood-risk/', views.flood_risk, name='flood_risk'),
+
+    # Remaining Module Routes (Placeholders)
     path('alerts/', views.module_placeholder, {'module_name': 'Emergency Alerts'}, name='emergency_alerts'),
     path('evacuation-rescue/', views.module_placeholder, {'module_name': 'Evacuation and Rescue'}, name='evacuation_rescue'),
     path('relief-camps/', views.module_placeholder, {'module_name': 'Relief Camp Management'}, name='relief_camps'),
