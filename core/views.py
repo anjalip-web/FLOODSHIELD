@@ -1,10 +1,18 @@
+import os
 import json
+import joblib
+import pandas as pd
+from django.conf import settings
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
 from .models import UserProfile
+
+# Load the trained ML model once when Django starts
+MODEL_PATH = os.path.join(settings.BASE_DIR, 'models', 'flood_risk_model.joblib')
+FLOOD_MODEL = joblib.load(MODEL_PATH) if os.path.exists(MODEL_PATH) else None
 
 
 def home(request):
@@ -63,7 +71,6 @@ def dashboard(request):
 
 @login_required
 def flood_risk(request):
-    # Sample study-area points (Kottayam district, Kerala)
     sample_zones = [
         {
             "name": "Kottayam Town",
@@ -90,8 +97,56 @@ def flood_risk(request):
             "elevation": 42.0,
         },
     ]
+
+    prediction_result = None
+    form_data = {}
+
+    if request.method == 'POST':
+        if FLOOD_MODEL is None:
+            messages.error(request, 'Trained model file not found. Run train_model.py first.')
+        else:
+            try:
+                rainfall = float(request.POST.get('rainfall_mm'))
+                elevation = float(request.POST.get('elevation_m'))
+                slope = float(request.POST.get('slope_deg'))
+                river_distance = float(request.POST.get('river_distance_m'))
+                location_name = request.POST.get('location_name', 'Custom Location').strip() or 'Custom Location'
+
+                form_data = {
+                    'location_name': location_name,
+                    'rainfall_mm': rainfall,
+                    'elevation_m': elevation,
+                    'slope_deg': slope,
+                    'river_distance_m': river_distance,
+                }
+
+                input_df = pd.DataFrame([{
+                    'rainfall_mm': rainfall,
+                    'elevation_m': elevation,
+                    'slope_deg': slope,
+                    'river_distance_m': river_distance,
+                }])
+
+                predicted_risk = FLOOD_MODEL.predict(input_df)[0]
+                probabilities = FLOOD_MODEL.predict_proba(input_df)[0]
+                prob_dict = {
+                    cls: round(float(prob) * 100, 1)
+                    for cls, prob in zip(FLOOD_MODEL.classes_, probabilities)
+                }
+
+                prediction_result = {
+                    'location_name': location_name,
+                    'risk_level': predicted_risk,
+                    'confidence': prob_dict.get(predicted_risk, 0.0),
+                    'probabilities': prob_dict,
+                }
+            except (ValueError, TypeError):
+                messages.error(request, 'Please enter valid numeric values for all environmental parameters.')
+
     return render(request, 'core/flood_risk.html', {
-        'zones_json': json.dumps(sample_zones)
+        'zones_json': json.dumps(sample_zones),
+        'prediction_result': prediction_result,
+        'form_data': form_data,
     })
 
 
