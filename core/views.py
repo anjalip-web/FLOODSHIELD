@@ -1,16 +1,16 @@
-import os
 import json
+import os
 import joblib
 import pandas as pd
 from django.conf import settings
-from django.shortcuts import render, redirect
+from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.contrib import messages
-from .models import UserProfile
+from django.shortcuts import redirect, render
 
-# Load the trained ML model once when Django starts
+from .models import UserProfile, FloodPrediction
+
 MODEL_PATH = os.path.join(settings.BASE_DIR, 'models', 'flood_risk_model.joblib')
 FLOOD_MODEL = joblib.load(MODEL_PATH) if os.path.exists(MODEL_PATH) else None
 
@@ -21,15 +21,10 @@ def home(request):
 
 def register(request):
     if request.method == 'POST':
-        username = request.POST.get('username')
-        email = request.POST.get('email')
-        password = request.POST.get('password')
-        confirm_password = request.POST.get('confirm_password')
+        username = request.POST.get('username', '').strip()
+        email = request.POST.get('email', '').strip()
+        password = request.POST.get('password', '')
         role = request.POST.get('role', 'CITIZEN')
-
-        if password != confirm_password:
-            messages.error(request, 'Passwords do not match.')
-            return redirect('register')
 
         if User.objects.filter(username=username).exists():
             messages.error(request, 'Username already exists.')
@@ -37,36 +32,35 @@ def register(request):
 
         user = User.objects.create_user(username=username, email=email, password=password)
         UserProfile.objects.create(user=user, role=role)
-        login(request, user)
-        return redirect('dashboard')
+        messages.success(request, 'Account created successfully! Please log in.')
+        return redirect('login')
 
     return render(request, 'core/register.html')
 
 
 def user_login(request):
     if request.method == 'POST':
-        username = request.POST.get('username')
-        password = request.POST.get('password')
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
         user = authenticate(request, username=username, password=password)
-
         if user is not None:
             login(request, user)
             return redirect('dashboard')
-        else:
-            messages.error(request, 'Invalid username or password.')
-            return redirect('login')
+        messages.error(request, 'Invalid username or password.')
 
     return render(request, 'core/login.html')
 
 
+@login_required
 def user_logout(request):
     logout(request)
-    return redirect('home')
+    return redirect('login')
 
 
 @login_required
 def dashboard(request):
-    return render(request, 'core/dashboard.html')
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    return render(request, 'core/dashboard.html', {'profile': profile})
 
 
 @login_required
@@ -133,20 +127,36 @@ def flood_risk(request):
                     cls: round(float(prob) * 100, 1)
                     for cls, prob in zip(FLOOD_MODEL.classes_, probabilities)
                 }
+                confidence = prob_dict.get(predicted_risk, 0.0)
+
+                # Save prediction to SQLite
+                FloodPrediction.objects.create(
+                    user=request.user,
+                    location_name=location_name,
+                    rainfall_mm=rainfall,
+                    elevation_m=elevation,
+                    slope_deg=slope,
+                    river_distance_m=river_distance,
+                    risk_level=predicted_risk,
+                    confidence=confidence,
+                )
 
                 prediction_result = {
                     'location_name': location_name,
                     'risk_level': predicted_risk,
-                    'confidence': prob_dict.get(predicted_risk, 0.0),
+                    'confidence': confidence,
                     'probabilities': prob_dict,
                 }
             except (ValueError, TypeError):
                 messages.error(request, 'Please enter valid numeric values for all environmental parameters.')
 
+    recent_predictions = FloodPrediction.objects.filter(user=request.user).order_by('-created_at')[:10]
+
     return render(request, 'core/flood_risk.html', {
         'zones_json': json.dumps(sample_zones),
         'prediction_result': prediction_result,
         'form_data': form_data,
+        'recent_predictions': recent_predictions,
     })
 
 

@@ -114,6 +114,59 @@
             </div>
         </div>
     </div>
+
+    <!-- Prediction History Table -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="card-title mb-3" style="color: #123b5d;">Recent Prediction History</h5>
+                    {% if recent_predictions %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 small">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Location</th>
+                                        <th>Rainfall (mm)</th>
+                                        <th>Elevation (m)</th>
+                                        <th>Slope (°)</th>
+                                        <th>River Dist. (m)</th>
+                                        <th>Risk Level</th>
+                                        <th>Confidence</th>
+                                        <th>Date &amp; Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in recent_predictions %}
+                                        <tr>
+                                            <td class="fw-semibold">{{ item.location_name }}</td>
+                                            <td>{{ item.rainfall_mm }}</td>
+                                            <td>{{ item.elevation_m }}</td>
+                                            <td>{{ item.slope_deg }}</td>
+                                            <td>{{ item.river_distance_m }}</td>
+                                            <td>
+                                                {% if item.risk_level == 'HIGH' %}
+                                                    <span class="badge bg-danger">HIGH</span>
+                                                {% elif item.risk_level == 'MEDIUM' %}
+                                                    <span class="badge bg-warning text-dark">MEDIUM</span>
+                                                {% else %}
+                                                    <span class="badge bg-success">LOW</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ item.confidence }}%</td>
+                                            <td class="text-muted">{{ item.created_at|date:"d M Y, H:i" }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted small mb-0">No predictions saved yet. Submit the form above to record your first prediction.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <!-- Bootstrap JS -->
