@@ -22,6 +22,8 @@ class FloodPrediction(models.Model):
     ]
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     location_name = models.CharField(max_length=100)
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
     rainfall_mm = models.FloatField()
     elevation_m = models.FloatField()
     slope_deg = models.FloatField()

@@ -13,7 +13,7 @@
     <style>
         body { background-color: #f1f5f9; }
         .navbar-fs { background-color: #123b5d; }
-        #map { height: 480px; width: 100%; border-radius: 10px; }
+        #map { height: 500px; width: 100%; border-radius: 10px; }
     </style>
 </head>
 <body>
@@ -37,52 +37,39 @@
     {% endif %}
 
     <div class="row g-4">
-        <!-- Left Column: ML Prediction Form & Result -->
+        <!-- Left Column: Simple Location-Only Form & Auto Result -->
         <div class="col-lg-4">
             <div class="card shadow-sm border-0">
                 <div class="card-body">
-                    <h5 class="card-title mb-3" style="color: #123b5d;">Predict Flood Risk (ML)</h5>
+                    <h5 class="card-title mb-2" style="color: #123b5d;">Predict Flood Risk</h5>
+                    <p class="text-muted small mb-3">
+                        Enter a location name in Kottayam. All environmental details and flood risk will be fetched automatically.
+                    </p>
+
                     <form method="POST">
                         {% csrf_token %}
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold">Location Name</label>
-                            <input type="text" name="location_name" class="form-control form-control-sm"
-                                   placeholder="e.g., Kumarakom"
-                                   value="{{ form_data.location_name|default:'' }}">
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold">Rainfall (mm)</label>
-                            <input type="number" step="0.1" name="rainfall_mm" class="form-control form-control-sm"
-                                   placeholder="60 - 320" required
-                                   value="{{ form_data.rainfall_mm|default:'' }}">
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold">Elevation (m)</label>
-                            <input type="number" step="0.1" name="elevation_m" class="form-control form-control-sm"
-                                   placeholder="1 - 90" required
-                                   value="{{ form_data.elevation_m|default:'' }}">
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold">Slope (degrees)</label>
-                            <input type="number" step="0.1" name="slope_deg" class="form-control form-control-sm"
-                                   placeholder="0.5 - 25" required
-                                   value="{{ form_data.slope_deg|default:'' }}">
-                        </div>
                         <div class="mb-3">
-                            <label class="form-label small fw-semibold">Distance to River (m)</label>
-                            <input type="number" step="0.1" name="river_distance_m" class="form-control form-control-sm"
-                                   placeholder="20 - 4500" required
-                                   value="{{ form_data.river_distance_m|default:'' }}">
+                            <label class="form-label fw-semibold small">Location Name</label>
+                            <input type="text" id="location_input" name="location_name" list="kottayam_locations"
+                                   class="form-control"
+                                   placeholder="Type e.g., Kumarakom, Pala, Vaikom"
+                                   value="{{ form_data.location_name|default:'' }}" required>
+                            <datalist id="kottayam_locations">
+                                {% for loc in locations_list %}
+                                    <option value="{{ loc }}">
+                                {% endfor %}
+                            </datalist>
                         </div>
+
                         <button type="submit" class="btn btn-primary w-100" style="background-color: #123b5d; border-color: #123b5d;">
                             Predict Risk Level
                         </button>
                     </form>
 
                     {% if prediction_result %}
-                        <hr class="my-3">
-                        <div class="text-center">
-                            <p class="small text-muted mb-1">Result for <strong>{{ prediction_result.location_name }}</strong></p>
+                        <hr class="my-4">
+                        <div class="text-center mb-3">
+                            <p class="small text-muted mb-1">Flood Risk for <strong>{{ prediction_result.location_name }}</strong></p>
                             {% if prediction_result.risk_level == 'HIGH' %}
                                 <span class="badge bg-danger fs-5 px-4 py-2">HIGH RISK</span>
                             {% elif prediction_result.risk_level == 'MEDIUM' %}
@@ -91,9 +78,33 @@
                                 <span class="badge bg-success fs-5 px-4 py-2">LOW RISK</span>
                             {% endif %}
                             <p class="small text-muted mt-2 mb-0">
-                                Model Confidence: <strong>{{ prediction_result.confidence }}%</strong>
+                                Confidence: <strong>{{ prediction_result.confidence }}%</strong>
                             </p>
                         </div>
+
+                        <!-- Automatically fetched location details -->
+                        <ul class="list-group list-group-flush small border rounded">
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="text-muted">Coordinates</span>
+                                <strong>{{ form_data.latitude|floatformat:4 }}, {{ form_data.longitude|floatformat:4 }}</strong>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="text-muted">Rainfall</span>
+                                <strong>{{ form_data.rainfall_mm }} mm</strong>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="text-muted">Elevation</span>
+                                <strong>{{ form_data.elevation_m }} m</strong>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="text-muted">Slope</span>
+                                <strong>{{ form_data.slope_deg }}°</strong>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="text-muted">Distance to River</span>
+                                <strong>{{ form_data.river_distance_m }} m</strong>
+                            </li>
+                        </ul>
                     {% endif %}
                 </div>
             </div>
@@ -107,7 +118,7 @@
                         Study Area: Kottayam District, Kerala
                     </h5>
                     <p class="text-muted small mb-3">
-                        Interactive Leaflet map displaying flood-risk zones (Red = High, Orange = Medium, Green = Low).
+                        Reference zones (white border) and your saved predictions (dark blue border).
                     </p>
                     <div id="map"></div>
                 </div>
@@ -127,6 +138,7 @@
                                 <thead class="table-light">
                                     <tr>
                                         <th>Location</th>
+                                        <th>Coordinates</th>
                                         <th>Rainfall (mm)</th>
                                         <th>Elevation (m)</th>
                                         <th>Slope (°)</th>
@@ -140,6 +152,13 @@
                                     {% for item in recent_predictions %}
                                         <tr>
                                             <td class="fw-semibold">{{ item.location_name }}</td>
+                                            <td class="text-muted">
+                                                {% if item.latitude and item.longitude %}
+                                                    {{ item.latitude|floatformat:4 }}, {{ item.longitude|floatformat:4 }}
+                                                {% else %}
+                                                    —
+                                                {% endif %}
+                                            </td>
                                             <td>{{ item.rainfall_mm }}</td>
                                             <td>{{ item.elevation_m }}</td>
                                             <td>{{ item.slope_deg }}</td>
@@ -161,7 +180,7 @@
                             </table>
                         </div>
                     {% else %}
-                        <p class="text-muted small mb-0">No predictions saved yet. Submit the form above to record your first prediction.</p>
+                        <p class="text-muted small mb-0">No predictions saved yet. Enter a location name above to check its flood risk.</p>
                     {% endif %}
                 </div>
             </div>
@@ -177,14 +196,11 @@
     const map = L.map('map').setView([9.65, 76.55], 10);
 
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom',
+        attribution: 'Tiles &copy; Esri',
         maxZoom: 19
     }).addTo(map);
 
-    // Ensure Leaflet recalculates size inside the Bootstrap grid
     setTimeout(() => map.invalidateSize(), 200);
-
-    const zones = JSON.parse('{{ zones_json|escapejs }}');
 
     function getColor(risk) {
         if (risk === 'HIGH') return '#dc2626';
@@ -192,11 +208,12 @@
         return '#16a34a';
     }
 
+    // Plot static sample zones (white border)
+    const zones = JSON.parse('{{ zones_json|escapejs }}');
     zones.forEach(zone => {
-        const color = getColor(zone.risk);
         L.circleMarker([zone.lat, zone.lng], {
             radius: 10,
-            fillColor: color,
+            fillColor: getColor(zone.risk),
             color: '#ffffff',
             weight: 2,
             opacity: 1,
@@ -204,12 +221,42 @@
         })
         .addTo(map)
         .bindPopup(
-            `<strong>${zone.name}</strong><br>` +
+            `<strong>${zone.name}</strong> (Reference Zone)<br>` +
             `Risk Level: <b>${zone.risk}</b><br>` +
             `Rainfall: ${zone.rainfall} mm<br>` +
             `Elevation: ${zone.elevation} m`
         );
     });
+
+    // Plot saved user predictions (dark blue border)
+    const savedMarkers = JSON.parse('{{ saved_markers_json|escapejs }}');
+    savedMarkers.forEach(item => {
+        L.circleMarker([item.lat, item.lng], {
+            radius: 9,
+            fillColor: getColor(item.risk),
+            color: '#123b5d',
+            weight: 3,
+            opacity: 1,
+            fillOpacity: 0.9
+        })
+        .addTo(map)
+        .bindPopup(
+            `<strong>${item.name}</strong><br>` +
+            `Risk: <b>${item.risk}</b> (${item.confidence}%)<br>` +
+            `Rainfall: ${item.rainfall} mm | Elev: ${item.elevation} m<br>` +
+            `<small>${item.created_at}</small>`
+        );
+    });
+
+    // Automatically zoom to the predicted location after submitting
+    {% if prediction_result and form_data.latitude and form_data.longitude %}
+        const targetLat = {{ form_data.latitude }};
+        const targetLng = {{ form_data.longitude }};
+        map.setView([targetLat, targetLng], 12);
+        L.marker([targetLat, targetLng]).addTo(map)
+            .bindPopup(`<b>{{ prediction_result.location_name }}</b><br>Risk: <b>{{ prediction_result.risk_level }}</b> ({{ prediction_result.confidence }}%)`)
+            .openPopup();
+    {% endif %}
 </script>
 </body>
 </html>
