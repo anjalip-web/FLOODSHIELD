@@ -8,9 +8,9 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 
-from .models import UserProfile, FloodPrediction
+from .models import FloodAlert, FloodPrediction, UserProfile
 
 MODEL_PATH = os.path.join(settings.BASE_DIR, 'models', 'flood_risk_model.joblib')
 FLOOD_MODEL = joblib.load(MODEL_PATH) if os.path.exists(MODEL_PATH) else None
@@ -151,7 +151,11 @@ def user_logout(request):
 @login_required
 def dashboard(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
-    return render(request, 'core/dashboard.html', {'profile': profile})
+    active_alerts = FloodAlert.objects.filter(is_active=True).order_by('-created_at')[:3]
+    return render(request, 'core/dashboard.html', {
+        'profile': profile,
+        'active_alerts': active_alerts,
+    })
 
 
 @login_required
@@ -275,6 +279,43 @@ def flood_risk(request):
         'prediction_result': prediction_result,
         'form_data': form_data,
         'recent_predictions': recent_predictions,
+    })
+
+
+@login_required
+def alerts(request):
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    is_admin = (profile.role == 'ADMIN') or request.user.is_superuser
+
+    if request.method == 'POST' and is_admin:
+        action = request.POST.get('action', 'create')
+        if action == 'resolve':
+            alert_id = request.POST.get('alert_id')
+            alert_obj = get_object_or_404(FloodAlert, id=alert_id)
+            alert_obj.is_active = False
+            alert_obj.save()
+            messages.success(request, f'Alert for {alert_obj.location} marked as resolved.')
+        else:
+            location = request.POST.get('location', '').strip()
+            severity = request.POST.get('severity', 'ADVISORY')
+            message_text = request.POST.get('message', '').strip()
+            if location and message_text:
+                FloodAlert.objects.create(
+                    location=location,
+                    severity=severity,
+                    message=message_text,
+                    created_by=request.user,
+                )
+                messages.success(request, f'{severity} alert issued for {location}.')
+        return redirect('alerts')
+
+    active_alerts = FloodAlert.objects.filter(is_active=True).order_by('-created_at')
+    resolved_alerts = FloodAlert.objects.filter(is_active=False).order_by('-created_at')[:5]
+
+    return render(request, 'core/alerts.html', {
+        'is_admin': is_admin,
+        'active_alerts': active_alerts,
+        'resolved_alerts': resolved_alerts,
     })
 
 

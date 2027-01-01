@@ -3,24 +3,11 @@ from . import views
 
 urlpatterns = [
     path('', views.home, name='home'),
-
-    # User Authentication
     path('register/', views.register, name='register'),
     path('login/', views.user_login, name='login'),
     path('logout/', views.user_logout, name='logout'),
-
-    # User Dashboard
     path('dashboard/', views.dashboard, name='dashboard'),
-
-    # Live GIS Module
     path('flood-risk/', views.flood_risk, name='flood_risk'),
-
-    # Remaining Module Routes (Placeholders)
-    path('alerts/', views.module_placeholder, {'module_name': 'Emergency Alerts'}, name='emergency_alerts'),
-    path('evacuation-rescue/', views.module_placeholder, {'module_name': 'Evacuation and Rescue'}, name='evacuation_rescue'),
-    path('relief-camps/', views.module_placeholder, {'module_name': 'Relief Camp Management'}, name='relief_camps'),
-    path('supply-tracking/', views.module_placeholder, {'module_name': 'Relief Supply Tracking'}, name='supply_tracking'),
-    path('road-reports/', views.module_placeholder, {'module_name': 'Road Condition Reports'}, name='road_reports'),
-    path('water-safety/', views.module_placeholder, {'module_name': 'Post-Flood Water Safety'}, name='water_safety'),
-    path('simulation/', views.module_placeholder, {'module_name': 'Flood Scenario Simulation'}, name='scenario_simulation'),
+    path('alerts/', views.alerts, name='alerts'),
+    path('<str:module_name>/', views.module_placeholder, name='module_placeholder'),
 ]
